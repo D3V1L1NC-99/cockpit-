@@ -1,146 +1,33 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Master Diagnostic Suite v2.0.0</title>
-  <style>
-    :root {
-      --bg-color: #0d0f14;
-      --panel-bg: #161b22;
-      --border-color: #30363d;
-      --text-main: #c9d1d9;
-      --text-muted: #8b949e;
-      --accent-blue: #58a6ff;
-      --ok-color: #3fb950;
-      --warn-color: #d29922;
-      --fail-color: #f85149;
-      --terminal-text: #39ff14;
-    }
-    * {
-      box-sizing: border-box; margin: 0; padding: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Courier New", monospace;
-      -webkit-tap-highlight-color: transparent;
-    }
-    body { background-color: var(--bg-color); color: var(--text-main); padding: 12px; min-height: 100vh; display: flex; justify-content: center; align-items: flex-start; }
-    .suite-container { width: 100%; max-width: 500px; background-color: var(--panel-bg); border: 1px solid var(--border-color); border-radius: 12px; padding: 16px; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6); }
-    .header { padding-bottom: 12px; border-bottom: 1px solid var(--border-color); margin-bottom: 14px; }
-    .suite-title { font-size: 0.95rem; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; }
-    .cockpit-tag { font-size: 0.8rem; color: var(--accent-blue); margin-top: 2px; }
-    
-    /* Target Selector Component */
-    .ip-selector-box {
-      background: rgba(88, 166, 255, 0.05);
-      border: 1px solid var(--accent-blue);
-      border-radius: 8px;
-      padding: 10px;
-      margin-bottom: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .ip-dropdown {
-      background: #07090e;
-      border: 1px solid var(--border-color);
-      color: var(--accent-blue);
-      padding: 8px;
-      border-radius: 6px;
-      font-size: 0.85rem;
-      font-weight: bold;
-      width: 100%;
-      outline: none;
-    }
-
-    .section-title { font-size: 0.75rem; font-weight: 700; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase; }
-    .scheduler-box { background: rgba(0, 0, 0, 0.2); border: 1px solid var(--border-color); border-radius: 8px; padding: 10px; margin-bottom: 14px; }
-    .time-options-scroll { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 8px; }
-    .time-options-scroll::-webkit-scrollbar { display: none; }
-    .time-btn { background: #21262d; border: 1px solid var(--border-color); color: var(--text-main); padding: 8px 14px; cursor: pointer; font-size: 0.8rem; font-weight: 600; border-radius: 6px; flex-shrink: 0; }
-    .time-btn.active { background: var(--accent-blue); color: #000; border-color: var(--accent-blue); }
-    .scheduler-controls { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; }
-    .enable-toggle { background: transparent; border: 1px solid var(--warn-color); color: var(--warn-color); padding: 8px 16px; cursor: pointer; font-size: 0.8rem; font-weight: 700; border-radius: 6px; }
-    .enable-toggle.active { background: var(--warn-color); color: #000; }
-    .next-schedule { font-size: 0.8rem; color: var(--text-muted); font-weight: bold; }
-    .nav-tabs { display: flex; overflow-x: auto; gap: 4px; margin-bottom: 14px; border-bottom: 1px solid var(--border-color); }
-    .nav-tab { padding: 8px 12px; font-size: 0.75rem; font-weight: 700; background: transparent; border: 1px solid transparent; color: var(--text-muted); cursor: pointer; white-space: nowrap; border-radius: 6px 6px 0 0; }
-    .nav-tab.active { color: var(--text-main); background: var(--bg-color); border-color: var(--border-color); border-bottom-color: var(--bg-color); }
-    .tab-content { display: none; }
-    .tab-content.active { display: flex; flex-direction: column; gap: 12px; }
-    .primary-trigger-btn { background: rgba(63, 185, 80, 0.1); border: 1px solid var(--ok-color); color: var(--ok-color); padding: 12px; cursor: pointer; text-align: center; font-size: 0.85rem; font-weight: 700; border-radius: 8px; width: 100%; }
-    .indicator-pill-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-    .indicator-pill { background: rgba(0, 0, 0, 0.15); border: 1px solid var(--border-color); border-radius: 6px; padding: 6px; text-align: center; }
-    .pill-label { font-size: 0.65rem; font-weight: 700; color: var(--text-muted); display: block; margin-bottom: 2px; }
-    .pill-value { font-size: 0.85rem; font-weight: 700; }
-    .pill-value.ok { color: var(--ok-color); }
-    .pill-value.warn { color: var(--warn-color); }
-    .pill-value.fail { color: var(--fail-color); }
-    .pill-value.info { color: var(--accent-blue); }
-    .console-terminal { display: flex; flex-direction: column; height: 180px; background: #07090e; border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; }
-    .console-topbar { display: flex; justify-content: space-between; align-items: center; background: #161b22; padding: 6px 12px; border-bottom: 1px solid var(--border-color); font-size: 0.7rem; color: var(--text-muted); font-weight: 700; }
-    .clear-logs-btn { background: transparent; border: none; color: var(--text-muted); cursor: pointer; font-size: 0.7rem; }
-    .console-screen { flex-grow: 1; padding: 10px; font-size: 0.75rem; overflow-y: auto; color: var(--terminal-text); line-height: 1.4; }
-    .output-line { margin-bottom: 4px; }
-    .repair-item-row { display: flex; justify-content: space-between; align-items: center; background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); padding: 10px; border-radius: 8px; }
-    .repair-title { font-size: 0.8rem; font-weight: bold; }
-    .repair-status { font-size: 0.75rem; color: var(--fail-color); font-weight: bold; }
-    .repair-btn { background: #21262d; border: 1px solid var(--border-color); color: var(--accent-blue); padding: 6px 12px; border-radius: 6px; font-size: 0.75rem; font-weight: bold; cursor: pointer; }
-    .lockout-box { border: 1px dashed var(--fail-color); background: rgba(248, 81, 73, 0.05); border-radius: 8px; padding: 16px; text-align: center; }
-    .lockout-text { font-size: 0.8rem; color: var(--fail-color); margin-bottom: 12px; font-weight: bold; }
-    .override-input { background: #07090e; border: 1px solid var(--border-color); color: var(--terminal-text); padding: 8px; border-radius: 6px; width: 100%; text-align: center; font-size: 0.9rem; margin-bottom: 10px; letter-spacing: 2px; }
-    .footer-metrics-tray { margin-top: 14px; border-top: 1px solid var(--border-color); padding-top: 10px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; font-size: 0.75rem; color: var(--text-muted); }
-    .tray-item { display: flex; flex-direction: column; }
-    .tray-val { font-size: 0.85rem; font-weight: 700; color: var(--text-main); margin-top: 2px; }
-    .reboot-action-wrapper { grid-column: span 2; text-align: center; margin-top: 4px; }
-    .reboot-action { color: var(--fail-color); font-weight: 700; font-size: 0.75rem; text-transform: uppercase; padding: 4px; cursor: pointer; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Master Diagnostic Suite v2.1.0 | Barri's Cockpit</title>
+<style>
+:root{--bg-color:#0d0f14;--panel-bg:#161b22;--border-color:#30363d;--text-main:#c9d1d9;--text-muted:#8b949e;--accent-blue:#58a6ff;--ok-color:#3fb950;--warn-color:#d29922;--fail-color:#f85149;--terminal-text:#39ff14}*{box-sizing:border-box}body{margin:0;background:var(--bg-color);color:var(--text-main);padding:12px;min-height:100vh;display:flex;justify-content:center;align-items:flex-start;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Courier New',monospace}.suite-container{width:100%;max-width:500px;background:var(--panel-bg);border:1px solid var(--border-color);border-radius:12px;padding:16px;box-shadow:0 4px 20px #0009}.header{padding-bottom:12px;border-bottom:1px solid var(--border-color);margin-bottom:14px}.suite-title{font-size:.95rem;font-weight:700;letter-spacing:.5px;text-transform:uppercase;margin:0}.cockpit-tag{font-size:.8rem;color:var(--accent-blue);margin-top:4px}.demo-banner{background:#2b2110;color:#ffe3a6;border:1px solid #a06f1d;padding:10px;margin-bottom:14px;border-radius:8px;font-size:.76rem;line-height:1.5}.section-title{font-size:.75rem;font-weight:700;color:var(--text-muted);margin:12px 0 6px;text-transform:uppercase}.ip-selector-box{background:#58a6ff0d;border:1px solid var(--accent-blue);border-radius:8px;padding:10px;margin-bottom:14px}.ip-dropdown{background:#07090e;border:1px solid var(--border-color);color:var(--accent-blue);padding:9px;border-radius:6px;font-size:.85rem;font-weight:bold;width:100%}.scheduler-box{background:#0003;border:1px solid var(--border-color);border-radius:8px;padding:10px;margin-bottom:14px}.time-options-scroll{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px}.time-btn{background:#21262d;border:1px solid var(--border-color);color:var(--text-main);padding:8px 12px;cursor:pointer;font-size:.8rem;font-weight:600;border-radius:6px;white-space:nowrap}.time-btn.active{background:var(--accent-blue);color:#000;border-color:var(--accent-blue)}.scheduler-controls{display:flex;justify-content:space-between;align-items:center;gap:8px}.enable-toggle{background:transparent;border:1px solid var(--warn-color);color:var(--warn-color);padding:8px 16px;cursor:pointer;font-size:.8rem;font-weight:700;border-radius:6px}.enable-toggle.active{background:var(--warn-color);color:#000}.next-schedule{font-size:.72rem;color:var(--text-muted);font-weight:bold}.nav-tabs{display:flex;overflow-x:auto;gap:4px;margin-bottom:14px;border-bottom:1px solid var(--border-color)}.nav-tab{padding:9px 10px;font-size:.73rem;font-weight:700;background:transparent;border:1px solid transparent;color:var(--text-muted);cursor:pointer;white-space:nowrap;border-radius:6px 6px 0 0}.nav-tab.active{color:var(--text-main);background:var(--bg-color);border-color:var(--border-color);border-bottom-color:var(--bg-color)}.tab-content{display:none}.tab-content.active{display:flex;flex-direction:column;gap:12px}.primary-trigger-btn{background:#3fb9501a;border:1px solid var(--ok-color);color:var(--ok-color);padding:12px;cursor:pointer;font-size:.85rem;font-weight:700;border-radius:8px;width:100%}.indicator-pill-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.indicator-pill{background:#0002;border:1px solid var(--border-color);border-radius:6px;padding:8px 4px;text-align:center}.pill-label{font-size:.65rem;font-weight:700;color:var(--text-muted);display:block;margin-bottom:2px}.pill-value{font-size:.9rem;font-weight:700}.ok{color:var(--ok-color)}.warn{color:var(--warn-color)}.fail{color:var(--fail-color)}.info{color:var(--accent-blue)}.console-terminal{display:flex;flex-direction:column;height:200px;background:#07090e;border:1px solid var(--border-color);border-radius:8px;overflow:hidden}.console-topbar{display:flex;justify-content:space-between;align-items:center;background:#161b22;padding:8px 12px;border-bottom:1px solid var(--border-color);font-size:.7rem;color:var(--text-muted);font-weight:700}.clear-logs-btn{background:transparent;border:none;color:var(--accent-blue);cursor:pointer}.console-screen{flex-grow:1;padding:10px;font-family:'Courier New',monospace;font-size:.75rem;overflow-y:auto;color:var(--terminal-text);line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}.output-line{margin:0 0 4px}.repair-item-row{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#ffffff05;border:1px solid var(--border-color);padding:10px;border-radius:8px}.repair-title{font-size:.8rem;font-weight:bold}.repair-status{font-size:.72rem;color:var(--warn-color);font-weight:bold}.repair-btn{background:#21262d;border:1px solid var(--border-color);color:var(--accent-blue);padding:7px 10px;border-radius:6px;font-size:.75rem;font-weight:bold;cursor:pointer}.lockout-box{border:1px dashed var(--fail-color);background:#f851490d;border-radius:8px;padding:16px;text-align:center}.lockout-text{font-size:.8rem;color:var(--fail-color);margin-bottom:12px;font-weight:bold}.footer-metrics-tray{margin-top:14px;border-top:1px solid var(--border-color);padding-top:12px;display:grid;grid-template-columns:repeat(2,1fr);gap:10px;font-size:.75rem;color:var(--text-muted)}.tray-item{display:flex;flex-direction:column}.tray-val{font-size:.85rem;font-weight:700;color:var(--text-main);margin-top:3px}.reboot-action-wrapper{grid-column:span 2;text-align:center;margin-top:4px;padding-top:8px;border-top:1px solid var(--border-color)}.reboot-action{background:transparent;border:0;color:var(--fail-color);font-weight:700;font-size:.75rem;text-transform:uppercase;padding:8px;cursor:pointer}.help{font-size:.76rem;color:var(--text-muted);line-height:1.5}.action-row{display:flex;gap:8px;flex-wrap:wrap}.action-row button{flex:1}.tag{font-size:.68rem;border:1px solid var(--border-color);border-radius:99px;padding:3px 7px;color:var(--text-muted)}button:disabled{opacity:.45;cursor:not-allowed}button:focus-visible,select:focus-visible{outline:2px solid var(--accent-blue);outline-offset:2px}button:hover:not(:disabled){filter:brightness(1.12)}@media(max-width:360px){.suite-container{padding:11px}.nav-tab{font-size:.68rem;padding:8px}.scheduler-controls{flex-wrap:wrap}}@media(prefers-reduced-motion:no-preference){button{transition:filter .12s}}
+</style>
 </head>
 <body>
-  <div class="suite-container">
-    <div class="header">
-      <h1 class="suite-title">Master Diagnostic Suite v2.0.0</h1>
-      <div class="cockpit-tag">Barri's Cockpit 🌙 🔊 ⌨</div>
-    </div>
-
-    <!-- Active IP Core System Selector Dropdown Component -->
-    <div class="section-title">Active Environment Target</div>
-    <div class="ip-selector-box">
-      <select class="ip-dropdown" id="targetIpSelectionNode" onchange="switchSystemTargetContext()">
-        <option value="192.168.1.10">CORE ASSET #01</option>
-        <option value="192.168.1.11">CORE ASSET #02</option>
-        <option value="192.168.1.12">CORE ASSET #03</option>
-        <option value="10.0.0.45">SECURE ENDPOINT #04</option>
-        <option value="10.0.0.46">SECURE ENDPOINT #05</option>
-        <option value="10.0.0.47">SECURE ENDPOINT #06</option>
-        <option value="172.16.5.1">PROD NODE #07</option>
-        <option value="172.16.5.2">PROD NODE #08</option>
-        <option value="172.16.5.3">PROD NODE #09</option>
-        <option value="192.168.88.4">REDUNDANT CELL #10</option>
-        <option value="192.168.88.5">REDUNDANT CELL #11</option>
-        <option value="192.168.88.6">REDUNDANT CELL #12</option>
-      </select>
-    </div>
-
-    <div class="section-title">Admin Scheduler</div>
-    <div class="scheduler-box">
-      <div class="time-options-scroll">
-        <button class="time-btn" onclick="selectInterval(this, '15 min')">15 min</button>
-        <button class="time-btn" onclick="selectInterval(this, '30 min')">30 min</button>
-        <button class="time-btn" onclick="selectInterval(this, '1 hr')">1 hr</button>
-        <button class="time-btn" onclick="selectInterval(this, '2 hr')">2 hr</button>
-        <button class="time-btn" onclick="selectInterval(this, '4 hr')">4 hr</button>
-      </div>
-      <div class="scheduler-controls">
-        <button class="enable-toggle" id="schedulerToggle" onclick="toggleScheduler()">ENABLE</button>
-        <div class="next-schedule" id="nextScheduleTimer">Next: --:--</div>
-      </div>
-    </div>
-
-    <div class="nav-tabs">
-      <button class="nav-tab active" onclick="switchTab(this, 'diagnostics')">DIAGNOSTICS</button>
-      <button class="nav-tab" onclick="switchTab(this, 'repairs')">REPAIRS</button>
-      <button class="nav-tab" onclick="switchTab(this, 'heavy')">HEAVY REPAIRS</button>
-    </div>
-
-    <div id="diagnosticsTab" class="tab-content active">
-      <button class="primary-trigger-btn" onclick="executeSuiteDiagnosticSequence()">RUN NETWORK ROUTE SCAN</button>
-      <div class="indicator-pill-grid">
+<main class="suite-container">
+<header class="header"><h1 class="suite-title">Master Diagnostic Suite v2.1.0</h1><div class="cockpit-tag">Barri's Cockpit | CBGA Legacy Interface</div></header>
+<div class="demo-banner"><strong>LOCAL DEMONSTRATION MODE</strong><br>Diagnostic checks, repair status, targets, and health readings below are simulations. No connected device is scanned, repaired, rebooted, or accessed. Live Getter VII integration needs an authorized backend.</div>
+<div class="section-title"><label for="targetIpSelectionNode">Active Environment Target</label></div>
+<div class="ip-selector-box"><select class="ip-dropdown" id="targetIpSelectionNode">
+<option value="192.168.1.10">CORE ASSET #01 (192.168.1.10)</option><option value="192.168.1.11">CORE ASSET #02 (192.168.1.11)</option><option value="192.168.1.12">CORE ASSET #03 (192.168.1.12)</option><option value="10.0.0.45">SECURE ENDPOINT #04 (10.0.0.45)</option><option value="10.0.0.46">SECURE ENDPOINT #05 (10.0.0.46)</option><option value="10.0.0.47">SECURE ENDPOINT #06 (10.0.0.47)</option><option value="172.16.5.1">PROD NODE #07 (172.16.5.1)</option><option value="172.16.5.2">PROD NODE #08 (172.16.5.2)</option><option value="172.16.5.3">PROD NODE #09 (172.16.5.3)</option><option value="192.168.88.4">REDUNDANT CELL #10 (192.168.88.4)</option><option value="192.168.88.5">REDUNDANT CELL #11 (192.168.88.5)</option><option value="192.168.88.6">REDUNDANT CELL #12 (192.168.88.6)</option>
+</select></div>
+<div class="section-title">Admin Scheduler</div>
+<section class="scheduler-box" aria-label="Demo scan scheduler"><div class="time-options-scroll" role="group" aria-label="Scan interval"><button type="button" class="time-btn active" data-minutes="15">15 min</button><button type="button" class="time-btn" data-minutes="30">30 min</button><button type="button" class="time-btn" data-minutes="60">1 hr</button><button type="button" class="time-btn" data-minutes="120">2 hr</button><button type="button" class="time-btn" data-minutes="240">4 hr</button></div><div class="scheduler-controls"><button type="button" class="enable-toggle" id="schedulerToggle" aria-pressed="false">ENABLE</button><span class="next-schedule" id="nextScheduleTimer" aria-live="polite">Next: --:--</span></div><p class="help">Scheduling runs simulated scans only while this page stays open.</p></section>
+<nav class="nav-tabs" aria-label="Diagnostic sections"><button type="button" class="nav-tab active" data-tab="diagnostics" aria-selected="true">DIAGNOSTICS</button><button type="button" class="nav-tab" data-tab="repairs" aria-selected="false">REPAIRS</button><button type="button" class="nav-tab" data-tab="heavy" aria-selected="false">HEAVY REPAIRS</button><button type="button" class="nav-tab" data-tab="summary" aria-selected="false">SUMMARY</button></nav>
+<section id="diagnosticsTab" class="tab-content active"><button type="button" class="primary-trigger-btn" id="runDiagnostics">RUN NETWORK ROUTE SCAN (DEMO)</button><div class="indicator-pill-grid"><div class="indicator-pill"><span class="pill-label">ALL OK</span><span class="pill-value ok" id="okCount">0</span></div><div class="indicator-pill"><span class="pill-label">WARN</span><span class="pill-value warn" id="warnCount">0</span></div><div class="indicator-pill"><span class="pill-label">FAIL</span><span class="pill-value fail" id="failCount">0</span></div><div class="indicator-pill"><span class="pill-label">INFO</span><span class="pill-value info" id="infoCount">0</span></div></div><p class="help">Select a target, then run a repeatable illustrative scan. Results are intentionally not presented as measured network health.</p></section>
+<section id="repairsTab" class="tab-content"><p class="help">Illustrative work queue derived from the demo scan. Actions update local UI state only.</p><div id="repairList" aria-live="polite"></div></section>
+<section id="heavyTab" class="tab-content"><div class="lockout-box"><p class="lockout-text">HEAVY OPERATIONS | SIMULATION ONLY</p><p class="help" style="margin-bottom:12px">This demonstration never runs privileged commands. Confirm to rehearse a recovery workflow.</p><label class="help"><input type="checkbox" id="heavyAcknowledge"> I understand no live host will be changed.</label><div style="margin-top:12px"><button type="button" class="repair-btn" id="simulateHeavy" disabled>SIMULATE RECOVERY</button></div></div></section>
+<section id="summaryTab" class="tab-content"><p class="help">Latest demo execution and local work results.</p><div class="repair-item-row"><div><div class="repair-title">Target</div><div class="tray-val" id="summaryTarget">--</div></div><span class="tag">SIMULATED</span></div><div class="repair-item-row"><div><div class="repair-title">Last Run</div><div class="tray-val" id="summaryRun">Never</div></div><span class="tag" id="summaryResult">NOT RUN</span></div><button type="button" class="repair-btn" id="exportLog">EXPORT DEMO LOG (.txt)</button></section>
+<section class="console-terminal" aria-label="Console output" style="margin-top:14px"><div class="console-topbar"><span>CONSOLE OUTPUT | LOCAL DEMO</span><button type="button" class="clear-logs-btn" id="clearLogs">CLEAR LOG</button></div><div class="console-screen" id="consoleScreen" role="log" aria-live="polite" aria-relevant="additions text"></div></section>
+<footer class="footer-metrics-tray"><div class="tray-item">HEALTH (DEMO)<span class="tray-val" id="healthValue">---%</span></div><div class="tray-item">LAST RUN<span class="tray-val" id="lastRunValue">Never</span></div><div class="reboot-action-wrapper"><button class="reboot-action" type="button" id="rebootDemo">REBOOT NEEDED | DEMO RESET</button></div></footer>
+</main>
+<script>
+(()=>{'use strict';const root=document.querySelector('.suite-container');const $=id=>root.querySelector('#'+id);const state={interval:15,enabled:false,nextAt:0,timer:null,lastRun:null,counts:{ok:0,warn:0,fail:0,info:0},health:null,repairs:[],history:[],scanNumber:0};const now=()=>new Date().toLocaleTimeString();const target=()=>$('targetIpSelectionNode').value;function log(message){const text='['+now()+'] '+message;state.history.push(text);if(state.history.length>600)state.history.shift();const line=document.createElement('div');line.className='output-line';line.textContent=text;$('consoleScreen').appendChild(line);while($('consoleScreen').childElementCount>120)$('consoleScreen').firstElementChild.remove();$('consoleScreen').scrollTop=$('consoleScreen').scrollHeight;}function render(){for(const key of ['ok','warn','fail','info'])$(key+'Count').textContent=state.counts[key];$('healthValue').textContent=state.health===null?'---%':state.health+'%';$('lastRunValue').textContent=state.lastRun?state.lastRun.toLocaleTimeString():'Never';$('summaryRun').textContent=state.lastRun?state.lastRun.toLocaleString():'Never';$('summaryTarget').textContent=target();$('summaryResult').textContent=state.lastRun?'DEMO COMPLETE':'NOT RUN';const repairList=$('repairList');repairList.replaceChildren();if(!state.repairs.length){const p=document.createElement('p');p.className='help';p.textContent='No queued demo repairs. Run diagnostics to populate this panel.';repairList.appendChild(p);}state.repairs.forEach((item,i)=>{const row=document.createElement('div');row.className='repair-item-row';row.style.marginBottom='8px';const text=document.createElement('div');const title=document.createElement('div');title.className='repair-title';title.textContent=item.title;const status=document.createElement('div');status.className='repair-status';status.textContent=item.done?'SIMULATED COMPLETE':'PENDING (DEMO)';text.append(title,status);const btn=document.createElement('button');btn.type='button';btn.className='repair-btn';btn.textContent=item.done?'DONE':'SIMULATE FIX';btn.disabled=item.done;btn.addEventListener('click',()=>{item.done=true;log('Demo repair marked complete: '+item.title+' on '+target());render();});row.append(text,btn);repairList.appendChild(row);});}function runDiagnostic(){state.scanNumber+=1;const sampleIndex=(state.scanNumber + $('targetIpSelectionNode').selectedIndex)%3;const presets=[{ok:4,warn:1,fail:0,info:2,health:92,repairs:['Review route latency warning']},{ok:3,warn:2,fail:1,info:1,health:74,repairs:['Review DNS resolution failure','Review response-time warning']},{ok:5,warn:0,fail:0,info:2,health:100,repairs:[]}];const r=presets[sampleIndex];state.counts={ok:r.ok,warn:r.warn,fail:r.fail,info:r.info};state.health=r.health;state.lastRun=new Date();state.repairs=r.repairs.map(title=>({title,done:false}));log('SIMULATED route scan started for '+target());log('Demo results: OK '+r.ok+' | WARN '+r.warn+' | FAIL '+r.fail+' | INFO '+r.info);log('Demo health score: '+r.health+'%. No network packets were sent.');render();if(state.enabled)state.nextAt=Date.now()+state.interval*60000;}function schedulerTick(){if(!state.enabled){$('nextScheduleTimer').textContent='Next: --:--';return;}if(Date.now()>=state.nextAt){runDiagnostic();}const remaining=Math.max(0,Math.ceil((state.nextAt-Date.now())/1000));const h=Math.floor(remaining/3600),m=Math.floor(remaining%3600/60),s=remaining%60;$('nextScheduleTimer').textContent='Next: '+(h?String(h).padStart(2,'0')+':':'')+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');}root.querySelectorAll('.time-btn').forEach(btn=>btn.addEventListener('click',()=>{state.interval=Number(btn.dataset.minutes);root.querySelectorAll('.time-btn').forEach(b=>b.classList.toggle('active',b===btn));if(state.enabled)state.nextAt=Date.now()+state.interval*60000;log('Demo schedule interval: '+state.interval+' minutes');schedulerTick();}));$('schedulerToggle').addEventListener('click',()=>{state.enabled=!state.enabled;state.nextAt=Date.now()+state.interval*60000;const btn=$('schedulerToggle');btn.classList.toggle('active',state.enabled);btn.textContent=state.enabled?'DISABLE':'ENABLE';btn.setAttribute('aria-pressed',String(state.enabled));log('Demo scheduler '+(state.enabled?'enabled':'disabled'));schedulerTick();});root.querySelectorAll('.nav-tab').forEach(btn=>btn.addEventListener('click',()=>{root.querySelectorAll('.nav-tab').forEach(t=>{t.classList.toggle('active',t===btn);t.setAttribute('aria-selected',String(t===btn));});root.querySelectorAll('.tab-content').forEach(tab=>tab.classList.toggle('active',tab.id===btn.dataset.tab+'Tab'));}));$('targetIpSelectionNode').addEventListener('change',()=>{state.lastRun=null;state.counts={ok:0,warn:0,fail:0,info:0};state.health=null;state.repairs=[];log('Selected demo target: '+target()+' (no connection attempted)');render();});$('runDiagnostics').addEventListener('click',runDiagnostic);$('clearLogs').addEventListener('click',()=>{$('consoleScreen').replaceChildren();state.history=[];log('Local demo console cleared.');});$('heavyAcknowledge').addEventListener('change',e=>{$('simulateHeavy').disabled=!e.target.checked;});$('simulateHeavy').addEventListener('click',()=>{if(!$('heavyAcknowledge').checked)return;if(!confirm('Simulate a heavy recovery workflow? No real host will be changed.'))return;log('SIMULATION: recovery plan staged for '+target());log('SIMULATION: prechecks PASS; snapshot PASS; recovery rehearsal COMPLETE');$('heavyAcknowledge').checked=false;$('simulateHeavy').disabled=true;});$('rebootDemo').addEventListener('click',()=>{if(!confirm('Reset local demo state? This does not reboot hardware.'))return;state.enabled=false;state.lastRun=null;state.health=null;state.repairs=[];state.counts={ok:0,warn:0,fail:0,info:0};$('schedulerToggle').classList.remove('active');$('schedulerToggle').setAttribute('aria-pressed','false');$('schedulerToggle').textContent='ENABLE';log('Local demo state reset; no host reboot performed.');render();schedulerTick();});$('exportLog').addEventListener('click',()=>{const contents='Master Diagnostic Suite | LOCAL DEMONSTRATION\nNo real diagnostics, repairs or reboots performed.\nTarget: '+target()+'\n\n'+state.history.join('\n')+'\n';const blob=new Blob([contents],{type:'text/plain;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='MDS_Demo_Log.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);log('Demo log exported.');});state.timer=setInterval(schedulerTick,1000);log('Cockpit UI initialized. LOCAL DEMONSTRATION MODE active.');render();schedulerTick();})();
+</script>
+</body>
+</html>
