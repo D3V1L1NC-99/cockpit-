@@ -40,4 +40,194 @@ async function poll(){if(state.busy||state.stopped||state.mode!=='live')return;s
 $('liveMode').addEventListener('click',()=>setMode('live'));$('replayMode').addEventListener('click',()=>setMode('replay'));$('refreshNow').addEventListener('click',poll);$('togglePanels').addEventListener('click',()=>{const hide=$('hudRoot').classList.toggle('panelsHidden');$('togglePanels').textContent=hide?'SHOW PANELS':'HIDE PANELS';$('togglePanels').setAttribute('aria-pressed',String(hide));});$('fullscreen').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch(e){text('diagnostic','Fullscreen unavailable: '+e.message);}});$('archiveFiles').addEventListener('change',e=>ingestFiles(e.target.files));$('previous').addEventListener('click',()=>{stopPlay();state.index=Math.max(0,state.index-1);replayShow();});$('next').addEventListener('click',()=>{stopPlay();state.index=Math.min(state.replay.length-1,state.index+1);replayShow();});$('seek').addEventListener('input',()=>{stopPlay();state.index=Math.max(0,Math.min(state.replay.length-1,Number($('seek').value)||0));replayShow();});$('speed').addEventListener('change',()=>{if(state.playTimer!==null){stopPlay();$('play').click();}});$('play').addEventListener('click',()=>{if(state.playTimer!==null){stopPlay();return;}if(state.replay.length<2)return;if(state.index>=state.replay.length-1)state.index=0;replayShow();$('play').textContent='PAUSE';state.playTimer=setInterval(()=>{if(state.index>=state.replay.length-1){stopPlay();return;}state.index++;replayShow();if(state.index>=state.replay.length-1)stopPlay();},Number($('speed').value));});function renderClock(){text('clock',new Date().toISOString().slice(11,19)+' UTC');}renderClock();setInterval(renderClock,1000);window.addEventListener('pagehide',()=>{state.stopped=true;stopPlay();});feedStatus('WAITING','Connecting to local Getter VII telemetry bridge.');if(location.protocol==='http:'||location.protocol==='https:'){poll();state.timer=setInterval(poll,3000);}else{setMode('replay');text('diagnostic','Opened as file. Offline archive playback available. Live requires the local PowerShell bridge.');}
 })();
 </script>
+<style>
+#helmBoot {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: radial-gradient(
+        circle at center,
+        #07364a 0%,
+        #020b15 75%
+    );
+    color: #71edff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: Consolas, monospace;
+    transition: opacity 700ms ease;
+}
+
+#helmBoot.finished {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.helmBootPanel {
+    width: min(520px, 90vw);
+    padding: 35px;
+    text-align: center;
+    border: 1px solid #35cce8;
+    box-shadow: 0 0 45px #00cfff33;
+    background: #031522e8;
+}
+
+.helmBootTitle {
+    font-size: clamp(28px, 6vw, 48px);
+    letter-spacing: 0.25em;
+    text-shadow: 0 0 20px #31ddff;
+}
+
+.helmBootStage {
+    margin-top: 25px;
+    letter-spacing: 0.13em;
+    font-size: 14px;
+}
+
+.helmBootProgress {
+    height: 4px;
+    margin-top: 25px;
+    background: #103c4d;
+}
+
+#helmBootFill {
+    height: 100%;
+    width: 0;
+    background: #71edff;
+    box-shadow: 0 0 15px #71edff;
+    transition: width 400ms ease;
+}
+
+#helmBootSkip {
+    margin-top: 25px;
+    cursor: pointer;
+    border: 1px solid #35cce8;
+    background: #042536;
+    color: #d9f9ff;
+    padding: 9px 20px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #helmBoot,
+    #helmBootFill {
+        transition: none;
+    }
+}
+</style>
+
+<div id="helmBoot" role="dialog"
+     aria-label="HELM-I initialization">
+
+    <div class="helmBootPanel">
+
+        <div>FLEET OMEGA // XAMOT</div>
+
+        <h1 class="helmBootTitle">HELM-I</h1>
+
+        <div id="helmBootStage" class="helmBootStage">
+            POWER ENGAGE
+        </div>
+
+        <div class="helmBootProgress">
+            <div id="helmBootFill"></div>
+        </div>
+
+        <button id="helmBootSkip" type="button">
+            SKIP INTRO
+        </button>
+
+    </div>
+</div>
+
+<script>
+(function () {
+    "use strict";
+
+    const stages = [
+        "POWER ENGAGE",
+        "CORE LOAD",
+        "SYSTEM INTEGRATION",
+        "TELEMETRY SYNC",
+        "SUBSYSTEM CHECK",
+        "MISSION PREP",
+        "OPERATOR READY",
+        "TRANSITION",
+        "HELM-I OPERATIONAL"
+    ];
+
+    const boot = document.getElementById("helmBoot");
+    const label = document.getElementById("helmBootStage");
+    const progress = document.getElementById("helmBootFill");
+    const skip = document.getElementById("helmBootSkip");
+
+    let index = 0;
+    let timer = null;
+    let finished = false;
+
+    function finishBoot() {
+        if (finished) return;
+
+        finished = true;
+
+        clearTimeout(timer);
+
+        const link = document.getElementById("linkState");
+
+        console.log(
+            "HELM-I BOOT COMPLETE:",
+            link ? link.textContent : "UNKNOWN"
+        );
+
+        boot.classList.add("finished");
+
+        setTimeout(function () {
+            boot.remove();
+        }, 750);
+    }
+
+    function nextStage() {
+        if (finished) return;
+
+        if (index >= stages.length) {
+            finishBoot();
+            return;
+        }
+
+        let stageText = stages[index];
+
+        if (stageText === "TELEMETRY SYNC") {
+            const link = document.getElementById("linkState");
+
+            stageText += " / " +
+                (link ? link.textContent : "UNKNOWN");
+        }
+
+        if (stageText === "MISSION PREP") {
+            const ready = document.getElementById("missionReady");
+
+            stageText += " / " +
+                (ready ? ready.textContent : "UNKNOWN");
+        }
+
+        label.textContent = stageText;
+
+        progress.style.width =
+            (((index + 1) / stages.length) * 100) + "%";
+
+        index++;
+
+        timer = setTimeout(nextStage, 650);
+    }
+
+    skip.addEventListener("click", finishBoot);
+
+    if (window.matchMedia(
+        "(prefers-reduced-motion: reduce)"
+    ).matches) {
+        finishBoot();
+    } else {
+        nextStage();
+    }
+})();
+</script>
 </body></html>
